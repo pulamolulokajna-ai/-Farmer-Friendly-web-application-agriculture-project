@@ -1,10 +1,37 @@
+
 // ==========================================
 // FARMCONNECT - ADD PRODUCT
+// COMPLETE UPDATED CODE
 // ==========================================
 
 
-// Get the product form
+// Get product form
 const productForm = document.getElementById("productForm");
+
+
+// ==========================================
+// READ LOCAL STORAGE SAFELY
+// ==========================================
+
+function readProductData(key, fallback = {}) {
+
+    try {
+
+        const savedData = localStorage.getItem(key);
+
+        return savedData
+            ? JSON.parse(savedData)
+            : fallback;
+
+    } catch (error) {
+
+        console.error("Storage error:", error);
+
+        return fallback;
+
+    }
+
+}
 
 
 // ==========================================
@@ -13,15 +40,81 @@ const productForm = document.getElementById("productForm");
 
 if (productForm) {
 
-    productForm.addEventListener("submit", function (event) {
+    productForm.addEventListener("submit", function(event) {
 
-        // Stop the page from refreshing
         event.preventDefault();
 
 
-        // ----------------------------------
-        // GET DATA FROM FORM
-        // ----------------------------------
+        // ==========================================
+        // GET FARMER ACCOUNT
+        // ==========================================
+
+        const farmerAccount = readProductData(
+            "farmConnectFarmerAccount",
+            {}
+        );
+
+
+        // ==========================================
+        // GET FARMER PROFILE
+        // ==========================================
+
+        const farmerProfile = readProductData(
+            "farmerProfile",
+            {}
+        );
+
+
+        // ==========================================
+        // GET FARMER DETAILS
+        // ==========================================
+
+        const farmerName =
+            farmerProfile.name ||
+            farmerAccount.name ||
+            "";
+
+        const farmerEmail =
+            farmerProfile.email ||
+            farmerAccount.email ||
+            "";
+
+
+        // Use farmer email as unique farmer ID
+        const farmerId =
+            farmerEmail.trim().toLowerCase();
+
+
+        // Check farmer login
+        const farmerLoggedIn =
+            localStorage.getItem(
+                "farmConnectFarmerLoggedIn"
+            );
+
+
+        if (farmerLoggedIn !== "true") {
+
+            alert("Please login as a farmer first.");
+
+            return;
+
+        }
+
+
+        if (!farmerId) {
+
+            alert(
+                "Farmer information not found. Please login again."
+            );
+
+            return;
+
+        }
+
+
+        // ==========================================
+        // GET PRODUCT FORM VALUES
+        // ==========================================
 
         const productName =
             document.getElementById("productName").value.trim();
@@ -30,13 +123,13 @@ if (productForm) {
             document.getElementById("category").value;
 
         const price =
-            document.getElementById("price").value;
+            Number(document.getElementById("price").value);
 
         const unit =
             document.getElementById("unit").value;
 
         const quantity =
-            document.getElementById("quantity").value;
+            Number(document.getElementById("quantity").value);
 
         const location =
             document.getElementById("location").value.trim();
@@ -48,9 +141,31 @@ if (productForm) {
             document.getElementById("emoji").value;
 
 
-        // ----------------------------------
-        // CREATE PRODUCT OBJECT
-        // ----------------------------------
+        // ==========================================
+        // VALIDATE PRODUCT DETAILS
+        // ==========================================
+
+        if (
+            !productName ||
+            !category ||
+            !unit ||
+            !location ||
+            !Number.isFinite(price) ||
+            price < 0 ||
+            !Number.isFinite(quantity) ||
+            quantity < 0
+        ) {
+
+            alert("Please enter valid product details.");
+
+            return;
+
+        }
+
+
+        // ==========================================
+        // CREATE NEW PRODUCT
+        // ==========================================
 
         const newProduct = {
 
@@ -60,11 +175,11 @@ if (productForm) {
 
             category: category,
 
-            price: Number(price),
+            price: price,
 
             unit: unit,
 
-            quantity: Number(quantity),
+            quantity: quantity,
 
             location: location,
 
@@ -72,53 +187,99 @@ if (productForm) {
 
             emoji: emoji,
 
-            dateAdded: new Date().toLocaleDateString()
+            dateAdded:
+                new Date().toLocaleDateString(),
+
+
+            // ======================================
+            // FARMER INFORMATION
+            // REQUIRED FOR CHECKOUT
+            // ======================================
+
+            farmerId: farmerId,
+
+            farmerName: farmerName,
+
+            farmerEmail: farmerEmail,
+
+            farmer: {
+
+                id: farmerId,
+
+                farmerId: farmerId,
+
+                name: farmerName,
+
+                email: farmerEmail
+
+            }
 
         };
 
 
-        // ----------------------------------
+        // ==========================================
         // GET EXISTING PRODUCTS
-        // ----------------------------------
+        // ==========================================
 
-        let products =
-            JSON.parse(
-                localStorage.getItem("farmProducts")
-            ) || [];
+        let products = readProductData(
+            "farmProducts",
+            []
+        );
 
 
-        // ----------------------------------
+        if (!Array.isArray(products)) {
+
+            products = [];
+
+        }
+
+
+        // ==========================================
         // ADD NEW PRODUCT
-        // ----------------------------------
+        // ==========================================
 
         products.push(newProduct);
 
 
-        // ----------------------------------
+        // ==========================================
         // SAVE PRODUCTS
-        // ----------------------------------
+        // ==========================================
 
-        localStorage.setItem(
-            "farmProducts",
-            JSON.stringify(products)
-        );
+        try {
+
+            localStorage.setItem(
+                "farmProducts",
+                JSON.stringify(products)
+            );
+
+        } catch (error) {
+
+            console.error("Product saving error:", error);
+
+            alert(
+                "Unable to save product. Please try again."
+            );
+
+            return;
+
+        }
 
 
-        // ----------------------------------
+        // ==========================================
         // SUCCESS MESSAGE
-        // ----------------------------------
+        // ==========================================
 
         alert(
             "Product added successfully! 🌾"
         );
 
 
-        // ----------------------------------
-        // GO TO MY PRODUCTS
-        // ----------------------------------
+        // ==========================================
+        // REDIRECT TO MY PRODUCTS
+        // ==========================================
 
-        window.location.href =
-            "products.html";
+        window.location.href = "products.html";
+
 
     });
 
